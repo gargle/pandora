@@ -203,6 +203,11 @@ Enabled: yes
 Signed-By: /var/lib/extrepo/keys/belgium_eid.asc
 #+END_example
 
+See https://addons.mozilla.org/en-GB/firefox/addon/belgium-eid/.  Click 'Add to Firefox' in Librewolf.
+
+Note that you need the eID Belgium firefox extention in Librewolf.  The card reader should be
+connected before starting Librewolf.
+
 *** apt list: third party APT-repositories confirm librewolf and all of belgium_eid.
 
 #+BEGIN_example
