@@ -161,10 +161,15 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
 ** extrepo
 
+#+BEGIN_example
+sudo apt update && sudo apt install extrepo -y
+#+END_example
+
+*** extrepo librewolf
+
 We use extrepo for librewolf.
 
 #+BEGIN_example
-sudo apt update && sudo apt install extrepo -y
 sudo extrepo enable librewolf && sudo extrepo update librewolf
 sudo apt update && sudo apt install librewolf -y
 #+END_example
@@ -179,12 +184,37 @@ Architectures: amd64 arm64
 Signed-By: /var/lib/extrepo/keys/librewolf.asc
 #+END_example
 
-** apt list: third party APT-repositories confirm librewolf.
+*** extrepo belgium_eid
+
+We use extrepo for belgium_eid.
+
+#+BEGIN_example
+sudo extrepo enable belgium_eid
+#+END_example
+
+#+BEGIN_example
+gargle@p14:~$ cat /etc/apt/sources.list.d/extrepo_belgium_eid.sources
+Suites: trixie
+Uris: https://files.eid.belgium.be/debian
+Types: deb deb-src
+Architectures: amd64 i386
+Components: main
+Enabled: yes
+Signed-By: /var/lib/extrepo/keys/belgium_eid.asc
+#+END_example
+
+*** apt list: third party APT-repositories confirm librewolf and all of belgium_eid.
 
 #+BEGIN_example
 gargle@p14:~$ apt list '?narrow(?installed, ?not(?origin(Debian)))'
-librewolf/librewolf,now 155.0.1-1 amd64 [installed]
-Notice: There is 1 additional version. Please use the '-a' switch to see it
+beid-mozilla-extension/trixie,trixie,now 5.1.25v5.1.25-0deb13-1 all [installed,automatic]
+beid-mozilla-webext/trixie,trixie,now 5.1.25v5.1.25-0deb13-1 all [installed,automatic]
+eid-mw/trixie,now 5.1.25v5.1.25-0deb13-1 amd64 [installed]
+eid-viewer/trixie,now 5.1.25v5.1.25-0deb13-1 amd64 [installed]
+libbeidpkcs11-0/trixie,now 5.1.25v5.1.25-0deb13-1 amd64 [installed,automatic]
+libbeidpkcs11-bin/trixie,now 5.1.25v5.1.25-0deb13-1 amd64 [installed,automatic]
+libeidviewer0/trixie,now 5.1.25v5.1.25-0deb13-1 amd64 [installed,automatic]
+librewolf/librewolf,now 159.0-1 amd64 [installed]
 #+END_example
 
 ** listbugs
