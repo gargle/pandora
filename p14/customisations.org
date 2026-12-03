@@ -1248,6 +1248,8 @@ foreground=000000
 
 * gpg
 
+** setting up gpg
+
 #+BEGIN_example
 gargle@p14:~$ sudo apt install pinentry-fltk
 #+END_example
@@ -1256,7 +1258,9 @@ gargle@p14:~$ sudo apt install pinentry-fltk
 gargle@p14:~$ sudo apt remove pinentry-curses --purge
 #+END_example
 
-Create a signature.  The output will be in whoami.txt.asc.
+** Create a signature.
+
+The output will be in whoami.txt.asc.
 
 #+BEGIN_example
 gargle@p14:~$ gpg --clearsign whoami.txt
@@ -1267,6 +1271,62 @@ Encrypt the file.
 
 #+BEGIN_example
 gargle@p14:~$ gpg -e whoami.txt
+#+END_example
+
+** when receiving a message
+
+Find the key
+
+#+BEGIN_example
+gargle@p14:/tmp$ gpg --verify foo
+gpg: Signature made Wed 02 Dec 2026 09:35:13 CET
+gpg:                using RSA key EF13EA26A698FF35FD7C902E863D4DF2ED9C28EF
+gpg: Can't check signature: No public key
+#+END_example
+
+Import a signature
+
+#+BEGIN_example
+gargle@p14:/tmp$ gpg --keyserver hkps://keys.openpgp.org --recv-keys EF13EA26A698FF35FD7C902E863D4DF2ED9C28EF
+gpg: key 863D4DF2ED9C28EF: public key "Abhijith PA <abhijith@disroot.org>" imported
+gpg: Total number processed: 1
+gpg:               imported: 1
+#+END_example
+
+Check the signature
+
+#+BEGIN_example
+gargle@p14:/tmp$ gpg --verify foo
+gpg: Signature made Wed 02 Dec 2026 09:35:13 CET
+gpg:                using RSA key EF13EA26A698FF35FD7C902E863D4DF2ED9C28EF
+gpg: Good signature from "Abhijith PA <abhijith@disroot.org>" [unknown]
+gpg:                 aka "Abhijith PA <abhijith@debian.org>" [unknown]
+gpg:                 aka "Abhijith PA <abhijith@hacari.org>" [unknown]
+gpg: WARNING: This key is not certified with a trusted signature!
+gpg:          There is no indication that the signature belongs to the owner
+#+END_example
+
+** list keys
+
+#+BEGIN_example
+gargle@p14:~/pandora$ gpg --list-keys
+/home/gargle/.gnupg/pubring.kbx
+-------------------------------
+pub   rsa2048 2013-01-09 [SC]
+      D425AAA791C3D54C5C7FFE8FE803F4778F778FE0
+uid           [ unknown] Johan Laenen <johan.laenen@gmail.com>
+sub   rsa2048 2013-01-09 [E]
+
+pub   rsa4096 2024-11-21 [SC] [expires: 2027-11-21]
+      236469FC4FC26B1C460BF4AB953273A043C2B9E2
+uid           [ unknown] Paul Gevers <elbrus@debian.org>
+
+pub   rsa4096 2015-12-29 [SC]
+      EF13EA26A698FF35FD7C902E863D4DF2ED9C28EF
+uid           [ unknown] Abhijith PA <abhijith@disroot.org>
+uid           [ unknown] Abhijith PA <abhijith@debian.org>
+uid           [ unknown] Abhijith PA <abhijith@hacari.org>
+sub   rsa4096 2015-12-29 [E]
 #+END_example
 
 * emacs
