@@ -500,10 +500,56 @@ guest.azjanportaels.be. 604800  IN      A       192.168.128.3
 ;; MSG SIZE  rcvd: 83
 #+END_example
 
+** unbound
+
+We do not use the telenet dns servers, quad9, cloudfare, nor dns4eu anymore, we run unbound with
+tls forwarding to dns.sb.
+
+#+BEGIN_example
+gargle@p14:~/pandora/p14$ sudo apt install unbound
+#+END_example
+
+Our configuration.
+
+#+BEGIN_example
+gargle@p14:~/pandora/p14$ ls -haltr /etc/unbound/unbound.conf.d/local.conf
+-rw-r--r-- 1 root root 385 Dec 11 17:31 /etc/unbound/unbound.conf.d/local.conf
+gargle@p14:~/pandora/p14$ cat /etc/unbound/unbound.conf.d/local.conf
+server:
+    interface: 127.0.0.1
+    port: 5335
+    do-ip4: yes
+    do-ip6: yes
+    do-udp: yes
+    do-tcp: yes
+    tls-cert-bundle: /etc/ssl/certs/ca-certificates.crt
+
+forward-zone:
+    name: "."
+    forward-tls-upstream: yes
+    forward-addr: 185.222.222.222@853#dot.sb
+    forward-addr: 45.11.45.11@853#dot.sb
+    forward-addr: 2a09::@853#dot.sb
+    forward-addr: 2a11::@853#dot.sb
+#+END_example
+
+Test our configuration.
+
+#+BEGIN_example
+gargle@p14:~/pandora/p14$ sudo unbound-checkconf
+unbound-checkconf: no errors in /etc/unbound/unbound.conf
+#+END_example
+
+Restart unbound
+
+#+BEGIN_example
+gargle@p14:~/pandora/p14$ sudo systemctl restart unbound
+#+END_example
+
 ** dnsmasq
 
-We use the quad9 dns servers instead of cloudfare or telenet, but we want to fall back on our own
-router at home to resolve msi.lan, openwrt.lan, and any other device on our local lan.
+We want to fall back on our own router at home to resolve msi.lan, openwrt.lan, and any other device on
+our local lan.
 
 #+BEGIN_example
 gargle@p14:~$ sudo apt install dnsmasq
@@ -512,25 +558,33 @@ gargle@p14:~$ sudo apt install dnsmasq
 https://datatracker.ietf.org/doc/html/rfc6762#appendix-G mentions /lan/.
 
 #+BEGIN_example
-gargle@p14:~/pandora$ cat /etc/dnsmasq.d/lan.conf
+gargle@p14:~$ ls -haltr /etc/dnsmasq.d/lan.conf
+-rw-r--r-- 1 root root 356 Dec 11 19:59 /etc/dnsmasq.d/lan.conf
+gargle@p14:~$ cat /etc/dnsmasq.d/lan.conf
+# only use the dns upstreams that are listed here, we
+# want to avoid a loop
+no-resolv
+
 # forward lan queries to 192.168.1.1
 server=/lan/192.168.1.1
 
-# Use a separate resolv file
-resolv-file=/etc/dnsmasq-resolv.conf
+# Send all other queries to Unbound
+server=127.0.0.1#5335
+
+# Don't also load other upstream resolvers from this file
+# resolv-file=/etc/dnsmasq-resolv.conf
 
 #log-queries
 #log-facility=/var/log/dnsmasq.log
 #+END_example
 
-Our new dns4eu dns server configuration.
+*** Our old dns4eu dns server configuration
+
+Reactivate resolv-file in /etc/dnsmasq.d/lan.conf.
 
 #+BEGIN_example
-gargle@p14:~/pandora/p14$ sudo chattr +i /etc/dnsmasq-resolv.dns4eu.conf
 gargle@p14:~/pandora/p14$ ls -haltr /etc/dnsmasq-resolv.dns4eu.conf
 -rw-r--r-- 1 root root 135 Dec 10 18:12 /etc/dnsmasq-resolv.dns4eu.conf
-gargle@p14:~/pandora/p14$ lsattr /etc/dnsmasq-resolv.dns4eu.conf
-----i---------e------- /etc/dnsmasq-resolv.dns4eu.conf
 #+END_example
 
 #+BEGIN_example
@@ -542,14 +596,13 @@ nameserver 2a13:1001::86:54:11:1
 nameserver 2a13:1001::86:54:11:201
 #+END_example
 
-Our new quad9 dns server configuration.
+*** Our old quad9 dns server configuration
+
+Reactivate resolv-file in /etc/dnsmasq.d/lan.conf.
 
 #+BEGIN_example
-gargle@p14:~/pandora/p14$ sudo chattr +i /etc/dnsmasq-resolv.quad9.conf
 gargle@p14:~/pandora/p14$ ls -haltr /etc/dnsmasq-resolv.quad9.conf
 -rw-r--r-- 1 root root 111 Dec 10 17:22 /etc/dnsmasq-resolv.quad9.conf
-gargle@p14:~/pandora/p14$ lsattr /etc/dnsmasq-resolv.quad9.conf
-----i---------e------- /etc/dnsmasq-resolv.quad9.conf
 #+END_example
 
 #+BEGIN_example
@@ -561,14 +614,13 @@ nameserver 2620:fe::fe
 nameserver 2620:fe::9
 #+END_example
 
-Our old cloudfare dns server configuration.
+*** Our old cloudfare dns server configuration
+
+Reactivate resolv-file in /etc/dnsmasq.d/lan.conf.
 
 #+BEGIN_example
-gargle@p14:~/pandora/p14$ sudo chattr +i /etc/dnsmasq-resolv.cloudfare.conf
 gargle@p14:~/pandora/p14$ ls -haltr /etc/dnsmasq-resolv.cloudfare.conf
 -rw-r--r-- 1 root root 126 Dec 10 17:19 /etc/dnsmasq-resolv.cloudfare.conf
-gargle@p14:~/pandora/p14$ lsattr /etc/dnsmasq-resolv.cloudfare.conf
-----i---------e------- /etc/dnsmasq-resolv.cloudfare.conf
 #+END_example
 
 #+BEGIN_example
@@ -580,20 +632,44 @@ nameserver 2606:4700:4700::1111
 nameserver 2606:4700:4700::1001
 #+END_example
 
-Our new quad9 /etc/dnsmasq-resolv.conf.
+*** /etc/dnsmasq-resolv.conf
+
+Our old inexisting /etc/dnsmasq-resolv.conf was a softlink to /etc/dnsmasq-resolv.quad9.conf but as
+we are on unbound we erased /etc/dnsmasq-resolv.conf.
+
+To restore the softlink.
+
+#+BEGIN_example
+gargle@p14:~/pandora/p14$ sudo ln -sfn /etc/dnsmasq-resolv.quad9.conf /etc/dnsmasq-resolv.conf
+#+END_example
+
+What we had before.
 
 #+BEGIN_example
 gargle@p14:~/pandora/p14$ ls -haltr /etc/dnsmasq-resolv.conf
 lrwxrwxrwx 1 root root 30 Dec 10 18:22 /etc/dnsmasq-resolv.conf -> /etc/dnsmasq-resolv.quad9.conf
 #+END_example
 
+*** Test our dnsmasq configuration
+
 #+BEGIN_example
-gargle@p14:~/pandora/p14$ md5sum /etc/dnsmasq-resolv.*conf
-831da218f13e322efb2b1c74ec844918  /etc/dnsmasq-resolv.cloudfare.conf
-fe70ddbbddc3e4fbe891f75cbc2bf534  /etc/dnsmasq-resolv.conf
-9b0db4d7b5ef1f95ec354cf23efc56ce  /etc/dnsmasq-resolv.dns4eu.conf
-fe70ddbbddc3e4fbe891f75cbc2bf534  /etc/dnsmasq-resolv.quad9.conf
+gargle@p14:~/pandora/p14$ sudo dnsmasq --test
+dnsmasq: syntax check OK.
 #+END_example
+
+*** Restart dnsmasq
+
+#+BEGIN_example
+gargle@p14:~/pandora/p14$ sudo systemctl restart dnsmasq
+#+END_example
+
+*** Enable dnsmask.service.
+
+#+BEGIN_example
+root@p14:~# systemctl enable --now dnsmask.service
+#+END_example
+
+** /etc/resolv.conf
 
 Our /etc/resolv.conf points to localhost, because of dnsmask, and because of librewolf.
 
@@ -629,13 +705,7 @@ search lan
 nameserver 192.168.1.1
 #+END_example
 
-Enable dnsmask.service.
-
-#+BEGIN_example
-root@p14:~# systemctl enable --now dnsmask.service
-#+END_example
-
-* firewall
+** firewall
 
 #+BEGIN_example
 gargle@p14:~$ sudo apt install ufw
